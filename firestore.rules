@@ -1,0 +1,218 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable global helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == "kingtanvir800@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDownloadItem(data) {
+      return data.keys().hasAll(['id', 'userId', 'platform', 'label', 'timestamp'])
+        && data.keys().hasOnly(['id', 'userId', 'platform', 'label', 'flag', 'timestamp'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 64
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 128
+        && (!data.keys().contains('flag') || (data.flag is string && data.flag.size() <= 8))
+        && data.timestamp is int;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.keys().hasAll(['appName', 'themeColor', 'appVersion', 'adsEnabled'])
+        && data.keys().hasOnly(['appName', 'themeColor', 'appVersion', 'adsEnabled', 'maintenanceMode', 'payloadJson', 'updatedAt'])
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 64
+        && data.themeColor is string && data.themeColor.size() >= 1 && data.themeColor.size() <= 32
+        && data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 16
+        && data.adsEnabled is bool
+        && (!data.keys().contains('maintenanceMode') || data.maintenanceMode is bool)
+        && (!data.keys().contains('payloadJson') || (data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 800000))
+        && (!data.keys().contains('updatedAt') || data.updatedAt is int);
+    }
+
+    function isValidAdminState(data, stateId) {
+      return data.keys().hasAll(['id', 'payloadJson', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'payloadJson', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == stateId
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 800000
+        && data.updatedAt is int;
+    }
+
+    function isValidUserRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'lastLogin', 'blocked'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'lastLogin', 'blocked'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 128
+        && data.createdAt is int
+        && data.lastLogin is int
+        && data.blocked is bool;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['id', 'username', 'email', 'message', 'type', 'timestamp'])
+        && data.keys().hasOnly(['id', 'userId', 'username', 'email', 'subject', 'message', 'type', 'status', 'timestamp'])
+        && isValidId(data.id)
+        && (!data.keys().contains('userId') || (data.userId is string && data.userId.size() <= 128))
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 128
+        && (!data.keys().contains('subject') || (data.subject is string && data.subject.size() <= 160))
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2048
+        && data.type is string && data.type.size() >= 1 && data.type.size() <= 32
+        && (!data.keys().contains('status') || (data.status is string && data.status.size() >= 1 && data.status.size() <= 16))
+        && data.timestamp is int;
+    }
+
+    function isValidGlobalDownload(data, downloadId) {
+      return data.keys().hasAll(['id', 'platform', 'label', 'timestamp'])
+        && data.keys().hasOnly(['id', 'userId', 'platform', 'platformName', 'label', 'status', 'format', 'quality', 'urlDomain', 'timestamp'])
+        && isValidId(data.id)
+        && data.id == downloadId
+        && (!data.keys().contains('userId') || (data.userId is string && data.userId.size() <= 128))
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 64
+        && (!data.keys().contains('platformName') || (data.platformName is string && data.platformName.size() <= 64))
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 128
+        && (!data.keys().contains('status') || (data.status is string && data.status.size() >= 1 && data.status.size() <= 16))
+        && (!data.keys().contains('format') || (data.format is string && data.format.size() <= 16))
+        && (!data.keys().contains('quality') || (data.quality is string && data.quality.size() <= 32))
+        && (!data.keys().contains('urlDomain') || (data.urlDomain is string && data.urlDomain.size() <= 128))
+        && data.timestamp is int;
+    }
+
+    function isValidApkEvent(data, eventId) {
+      return data.keys().hasAll(['id', 'source', 'apkUrl', 'timestamp'])
+        && data.keys().hasOnly(['id', 'source', 'apkUrl', 'timestamp'])
+        && isValidId(data.id)
+        && data.id == eventId
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 32
+        && data.apkUrl is string && data.apkUrl.size() >= 1 && data.apkUrl.size() <= 512
+        && data.timestamp is int;
+    }
+
+    function isValidSiteVisit(data, visitId) {
+      return data.keys().hasAll(['id', 'day', 'timestamp'])
+        && data.keys().hasOnly(['id', 'day', 'visitorId', 'eventType', 'timestamp'])
+        && isValidId(data.id)
+        && data.id == visitId
+        && data.day is string && data.day.size() == 10
+        && (!data.keys().contains('visitorId') || (data.visitorId is string && data.visitorId.size() <= 128))
+        && (!data.keys().contains('eventType') || (data.eventType is string && data.eventType.size() <= 16))
+        && data.timestamp is int;
+    }
+
+    // Match collections
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /admin_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(configId) && isValidAdminConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /admin_state/{stateId} {
+      allow get: if isAdmin() && isValidId(stateId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(stateId) && isValidAdminState(incoming(), stateId);
+      allow delete: if isAdmin() && isValidId(stateId);
+    }
+
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidUserRecord(incoming(), userId)
+        && ((isOwner(userId) && incoming().blocked == false) || isAdmin());
+      allow update: if isValidId(userId)
+        && isValidUserRecord(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'lastLogin']) && existing().blocked == false)
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /downloads/{downloadId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(downloadId);
+        allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+        allow create: if (isOwner(userId) || isAdmin())
+          && isValidId(userId)
+          && isValidId(downloadId)
+          && isValidDownloadItem(incoming());
+        allow update: if false;
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(downloadId);
+      }
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming());
+      allow get: if isAdmin() && isValidId(feedbackId);
+      allow list: if isAdmin();
+      allow update: if isAdmin() && isValidId(feedbackId) && isValidFeedback(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+
+    match /global_downloads/{downloadId} {
+      allow create: if isValidId(downloadId) && isValidGlobalDownload(incoming(), downloadId);
+      allow get: if isAdmin() && isValidId(downloadId);
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(downloadId);
+    }
+
+    match /apk_events/{eventId} {
+      allow create: if isValidId(eventId) && isValidApkEvent(incoming(), eventId);
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /site_visits/{visitId} {
+      allow create: if isValidId(visitId) && isValidSiteVisit(incoming(), visitId);
+      allow get: if isAdmin() && isValidId(visitId);
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+  }
+}

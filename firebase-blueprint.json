@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "DownloadItem": {
+      "title": "DownloadItem",
+      "description": "A record of an item downloaded by a specific user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "maxLength": 64 },
+        "label": { "type": "string", "maxLength": 128 },
+        "flag": { "type": "string", "maxLength": 8 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "userId", "platform", "label", "timestamp"]
+    },
+    "AdminConfig": {
+      "title": "AdminConfig",
+      "description": "Published public website configuration managed by the admin.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "maxLength": 64 },
+        "themeColor": { "type": "string", "maxLength": 32 },
+        "appVersion": { "type": "string", "maxLength": 16 },
+        "adsEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "payloadJson": { "type": "string", "maxLength": 800000 },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["appName", "themeColor", "appVersion", "adsEnabled"]
+    },
+    "AdminState": {
+      "title": "AdminState",
+      "description": "Admin-only operational cloud backup snapshot (stats, ads metrics, audit logs, assets).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payloadJson": { "type": "string", "maxLength": 800000 },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["id", "payloadJson", "updatedAt"]
+    },
+    "UserRecord": {
+      "title": "UserRecord",
+      "description": "Information about a user registered in the system.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "integer" },
+        "lastLogin": { "type": "integer" },
+        "blocked": { "type": "boolean" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "lastLogin", "blocked"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "Feedback, bug reports and messages submitted by users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2048 },
+        "type": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "maxLength": 16 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "username", "email", "message", "type", "timestamp"]
+    },
+    "GlobalDownloadLog": {
+      "title": "GlobalDownloadLog",
+      "description": "A system-wide download record used for dashboard aggregations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "maxLength": 64 },
+        "platformName": { "type": "string", "maxLength": 64 },
+        "label": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 16 },
+        "format": { "type": "string", "maxLength": 16 },
+        "quality": { "type": "string", "maxLength": 32 },
+        "urlDomain": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "platform", "label", "timestamp"]
+    },
+    "ApkEvent": {
+      "title": "ApkEvent",
+      "description": "Persistent log of Android APK download clicks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "maxLength": 32 },
+        "apkUrl": { "type": "string", "maxLength": 512 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "source", "apkUrl", "timestamp"]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "Persistent visitor count event per browser session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "day": { "type": "string", "maxLength": 16 },
+        "visitorId": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "maxLength": 16 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "day", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/downloads/{downloadId}": {
+      "schema": "DownloadItem",
+      "description": "Historical download logs belonging to a specific user."
+    },
+    "admin_config/{configId}": {
+      "schema": "AdminConfig",
+      "description": "Published public website configuration and serialized public settings."
+    },
+    "admin_state/{stateId}": {
+      "schema": "AdminState",
+      "description": "Admin-only private cloud snapshot for dashboard stats, ads metrics, assets, and audit logs."
+    },
+    "users/{userId}": {
+      "schema": "UserRecord",
+      "description": "Registered system users profile."
+    },
+    "feedback/{feedbackId}": {
+      "schema": "FeedbackItem",
+      "description": "Contact submissions and app reviews."
+    },
+    "global_downloads/{downloadId}": {
+      "schema": "GlobalDownloadLog",
+      "description": "Aggregated analytics log stream."
+    },
+    "apk_events/{eventId}": {
+      "schema": "ApkEvent",
+      "description": "Persistent Android APK download counter events."
+    },
+    "site_visits/{visitId}": {
+      "schema": "SiteVisit",
+      "description": "Persistent site visitor events for overview analytics."
+    }
+  }
+}

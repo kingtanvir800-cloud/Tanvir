@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>VILO — Social Media Video Downloader</title>
+    <meta
+      name="description"
+      content="Download your favorite videos from supported social platforms with a simple, fast, and privacy-conscious experience."
+    />
+    <meta name="keywords" content="video downloader, social media video downloader, VILO" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="VILO — Social Media Video Downloader" />
+    <meta
+      property="og:description"
+      content="Download your favorite videos from supported social platforms with a simple and seamless experience."
+    />
+    <meta property="og:image" content="/vilo_logo.png" />
+    <meta name="theme-color" content="#F8FAFC" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VILO" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/CATNIVO_5d5fda63.png" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/CATNIVO_5d5fda63.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("vilo_theme");
+          if (saved === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-[#080F1E] dark:text-slate-100 antialiased selection:bg-[#2563EB]/25">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

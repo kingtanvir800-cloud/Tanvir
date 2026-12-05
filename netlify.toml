@@ -1,0 +1,36 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Proxy rule to route all frontend API requests to the unified serverless function (preserving /api/ prefix)
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/api/:splat"
+  status = 200
+
+# Proxy rule to forward POST /download (video parsing / analysis) to the serverless function
+[[redirects]]
+  from = "/download"
+  to = "/.netlify/functions/api/download"
+  status = 200
+
+# Dynamic SEO endpoints served by Express
+[[redirects]]
+  from = "/robots.txt"
+  to = "/.netlify/functions/api/robots.txt"
+  status = 200
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/api/sitemap.xml"
+  status = 200
+
+# Fallback rule to enable smooth, client-side route handling for modern Single Page Applications (SPAs)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

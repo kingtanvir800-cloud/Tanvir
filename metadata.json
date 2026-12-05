@@ -1,0 +1,6 @@
+{
+  "name": "AI Social Video Downloader",
+  "description": "An AI-powered premium social media video downloader supporting TikTok, Instagram, YouTube Shorts, and Facebook. Built with clean glassmorphic cards, real-time video analyzer, and server-side Gemini AI generators for captions, subtitles, and hashtags.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
