@@ -1,14 +1,6 @@
-import serverless from "serverless-http";
+import type { IncomingMessage, ServerResponse } from "http";
 import { app } from "../server";
 
-export const handler = serverless(app, {
-  binary: [
-    "image/*",
-    "video/*",
-    "audio/*",
-    "application/octet-stream",
-    "application/vnd.android.package-archive",
-  ],
-});
-
-export default handler;
+export default function handler(req: IncomingMessage, res: ServerResponse) {
+  return app(req as any, res as any);
+}

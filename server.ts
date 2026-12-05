@@ -325,6 +325,12 @@ app.get("/sitemap.xml", (req: Request, res: Response) => {
   res.send(xml);
 });
 
+app.get("/google17e0fe472661881a.html", (_req: Request, res: Response) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.send("google-site-verification: google17e0fe472661881a.html\n");
+});
+
 app.post("/api/visit", express.text({ type: ["text/plain", "application/json"], limit: "8kb" }), async (req: Request, res: Response) => {
   let bodyData: any = req.body;
   if (typeof bodyData === "string") {
@@ -2565,13 +2571,16 @@ async function startServer() {
   });
 }
 
-if (
-  process.env.NODE_ENV !== "production" ||
-  (!process.env.NETLIFY &&
-    !process.env.LAMBDA_TASK_ROOT &&
-    !process.env.AWS_LAMBDA_FUNCTION_NAME &&
-    !process.env.FUNCTIONS_SIGNATURE)
-) {
+const IS_SERVERLESS_RUNTIME = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.NETLIFY ||
+    process.env.LAMBDA_TASK_ROOT ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.FUNCTIONS_SIGNATURE
+);
+
+if (!IS_SERVERLESS_RUNTIME) {
   startServer();
 }
 

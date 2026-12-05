@@ -4,7 +4,9 @@ import crypto from "crypto";
 import type { UploadedApkFile, UploadedAsset } from "../src/types";
 
 const IS_SERVERLESS = Boolean(
-  process.env.NETLIFY ||
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.NETLIFY ||
     process.env.LAMBDA_TASK_ROOT ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.FUNCTIONS_SIGNATURE
