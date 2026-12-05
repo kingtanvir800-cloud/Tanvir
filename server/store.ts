@@ -65,7 +65,8 @@ export interface DatabaseSchema {
 }
 
 const IS_SERVERLESS = Boolean(
-  process.env.NETLIFY ||
+  process.env.VERCEL ||
+    process.env.NETLIFY ||
     process.env.LAMBDA_TASK_ROOT ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.FUNCTIONS_SIGNATURE
