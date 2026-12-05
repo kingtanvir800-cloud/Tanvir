@@ -153,14 +153,14 @@ const AD_SIZE_PRESETS = new Set<AdSizePreset>([
 ]);
 
 function isAdActiveNow(ad: Advertisement, todayStr: string): boolean {
-  if (!ad.enabled) return false;
-  if (ad.startDate && ad.startDate > todayStr) return false;
-  if (ad.endDate && ad.endDate < todayStr) return false;
+  if (!ad || !ad.enabled) return false;
+  if (ad.startDate && typeof ad.startDate === "string" && ad.startDate.length >= 10 && ad.startDate > todayStr) return false;
+  if (ad.endDate && typeof ad.endDate === "string" && ad.endDate.length >= 10 && ad.endDate < todayStr) return false;
   return true;
 }
 
 function isAdExpired(ad: Advertisement, todayStr: string): boolean {
-  return Boolean(ad.endDate && ad.endDate < todayStr);
+  return Boolean(ad && ad.endDate && typeof ad.endDate === "string" && ad.endDate.length >= 10 && ad.endDate < todayStr);
 }
 
 // -----------------------------------------------------------------------------
@@ -169,11 +169,13 @@ function isAdExpired(ad: Advertisement, todayStr: string): boolean {
 
 function buildPublicConfigPayload() {
   const todayStr = new Date().toISOString().slice(0, 10);
-  const placements = store.getAdPlacements();
-  const activeAds = store
-    .getAds()
-    .filter((ad) => isAdActiveNow(ad, todayStr) && placements[ad.placement] !== false)
-    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  const placements = store.getAdPlacements() || {};
+  const adsList = store.getAds();
+  const activeAds = Array.isArray(adsList)
+    ? adsList
+        .filter((ad) => ad && isAdActiveNow(ad, todayStr) && placements[ad.placement] !== false)
+        .sort((a, b) => (b.priority || 0) - (a.priority || 0))
+    : [];
 
   return {
     settings: store.getSettings(),
@@ -197,29 +199,39 @@ app.use("/api/admin", (_req, res, next) => {
 });
 
 app.get("/api/public/config", (_req: Request, res: Response) => {
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-  res.setHeader("Pragma", "no-cache");
-  res.setHeader("Expires", "0");
-  res.json(buildPublicConfigPayload());
+  try {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    res.json(buildPublicConfigPayload());
+  } catch (err: any) {
+    console.error("[API] Error in /api/public/config:", err);
+    res.status(500).json({ error: "Failed to load configuration", details: err?.message || String(err) });
+  }
 });
 
 app.post("/api/public/cloud-restore", async (req: Request, res: Response) => {
-  const publicConfig = req.body?.publicConfig;
-  if (!publicConfig || typeof publicConfig !== "object" || Array.isArray(publicConfig)) {
-    res.status(400).json({ error: "Invalid publicConfig payload." });
-    return;
+  try {
+    const publicConfig = req.body?.publicConfig;
+    if (!publicConfig || typeof publicConfig !== "object" || Array.isArray(publicConfig)) {
+      res.status(400).json({ error: "Invalid publicConfig payload." });
+      return;
+    }
+
+    const result = await store.mergeCloudState({
+      publicConfig,
+      forceRestore: false,
+    });
+
+    res.json({
+      ok: true,
+      restored: result.restoredConfig,
+      config: buildPublicConfigPayload(),
+    });
+  } catch (err: any) {
+    console.error("[API] Error in /api/public/cloud-restore:", err);
+    res.status(500).json({ error: "Failed to restore cloud configuration", details: err?.message || String(err) });
   }
-
-  const result = await store.mergeCloudState({
-    publicConfig,
-    forceRestore: false,
-  });
-
-  res.json({
-    ok: true,
-    restored: result.restoredConfig,
-    config: buildPublicConfigPayload(),
-  });
 });
 
 app.get("/api/assets/:filename", (req: Request, res: Response) => {
